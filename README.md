@@ -453,7 +453,13 @@ All scenarios include:
 - WAF protection against common attacks
 - Dedicated IAM roles for each component
 
-> **Note:** On EKS, the Ingress uses the `ELBSecurityPolicy-2016-08` policy, which still accepts TLS 1.0 and 1.1. To require TLS 1.2 or later, change the `ssl-policy` annotation in `ingress-manifest.yaml`, for example to `ELBSecurityPolicy-TLS13-1-2-2021-06`, which is already used on ECS.
+> **Note:** HTTPS connections require TLS 1.2 or later on both EKS and ECS (`ELBSecurityPolicy-TLS13-1-2-2021-06` policy). On EKS, the ALB redirects HTTP (port 80) to HTTPS. On ECS, port 80 stays open without a redirect because it is used as the CloudFront origin. On both platforms, configure clients with the `https://` URL, because the first request to an `http://` URL is sent unencrypted.
+>
+> If you deployed on EKS before this change, running `deploy.sh` again does not update the existing Ingress. Apply the new policy and the redirect with:
+>
+> ```bash
+> kubectl annotate ingress litellm-ingress alb.ingress.kubernetes.io/ssl-policy=ELBSecurityPolicy-TLS13-1-2-2021-06 alb.ingress.kubernetes.io/ssl-redirect='443' --overwrite
+> ```
 
 ### CloudFront Authentication
 
